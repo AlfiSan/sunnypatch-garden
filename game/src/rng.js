@@ -1,0 +1,36 @@
+// Sunnypatch Garden — a tiny seeded random source.
+//
+// One clear job: every roll the game makes (weather, slugs, screenshot scenes)
+// comes from here, so the same seed always grows the same garden.
+
+export function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Pick one key of `table` in proportion to its `weight` fields.
+export function weightedPick(rng, table) {
+  const keys = Object.keys(table);
+  let total = 0;
+  for (const key of keys) total += table[key].weight;
+  let roll = rng() * total;
+  for (const key of keys) {
+    roll -= table[key].weight;
+    if (roll <= 0) return key;
+  }
+  return keys[keys.length - 1];
+}
+
+export function pickIndex(rng, count) {
+  return Math.floor(rng() * count);
+}
+
+export function chance(rng, probability) {
+  return rng() < probability;
+}

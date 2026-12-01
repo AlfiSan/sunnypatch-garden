@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunnypatch Garden — a little gardening game</title>
+<style>
+  :root {
+    --cream: #f7f1e3;
+    --panel: #fffdf6;
+    --ink: #3a3230;
+    --muted: #8a7d72;
+    --green: #4da34d;
+    --green-dark: #2e6b2e;
+    --gold: #f2b705;
+    --line: #e5dcc4;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--cream); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #app { display: flex; flex-direction: column; height: 100vh; }
+
+  header { display: flex; align-items: center; gap: 10px; padding: 7px 12px; background: var(--panel); border-bottom: 2px solid var(--line); flex: none; }
+  header h1 { font-size: 19px; margin: 0; color: var(--green-dark); white-space: nowrap; }
+  .pill { background: #fff; border: 1.5px solid var(--line); border-radius: 999px; padding: 4px 10px; font-weight: 700; font-size: 13px; white-space: nowrap; }
+  #coins { background: #fff7d6; border-color: #ecd27a; }
+  #season-label { color: #fff; border: none; }
+  #goal-label { color: var(--green-dark); }
+  #end-day-btn { margin-left: auto; background: var(--green); color: #fff; border: none; border-radius: 10px; padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  #end-day-btn:hover { background: var(--green-dark); }
+
+  #calendar { display: flex; gap: 5px; margin-left: 2px; }
+  .season-chip { border: 1.5px solid var(--line); border-radius: 8px; padding: 2px 5px; background: #fff; opacity: 0.55; }
+  .season-chip.current { opacity: 1; border-color: var(--season-color); box-shadow: 0 0 0 2px var(--season-color); }
+  .season-name { font-size: 10px; font-weight: 700; text-align: center; }
+  .season-dots { display: flex; gap: 2px; justify-content: center; margin-top: 2px; }
+  .day-dot { width: 6px; height: 6px; border-radius: 50%; background: #e5dcc4; }
+  .day-dot.done { background: var(--season-color); }
+  .day-dot.today { background: var(--season-color); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--season-color); }
+
+  main { display: flex; flex: 1; min-height: 0; gap: 12px; padding: 12px 16px; }
+  aside { width: 218px; flex: none; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+  aside.right { width: 236px; }
+  .panel { background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 8px; }
+  .panel h2 .count { float: right; color: var(--ink); text-transform: none; letter-spacing: 0; }
+
+  #tool-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tool-btn { border: 1.5px solid var(--line); background: #fff; border-radius: 9px; padding: 8px 4px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .tool-btn kbd { font-size: 10px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 3px; margin-left: 2px; }
+  .tool-btn.active { background: var(--green); color: #fff; border-color: var(--green-dark); }
+  .tool-btn.active kbd { color: #eaf6df; border-color: #ffffff88; }
+
+  .seed-row { display: flex; align-items: center; gap: 7px; width: 100%; border: 1.5px solid transparent; background: none; border-radius: 8px; padding: 6px 8px; font-size: 14px; cursor: pointer; text-align: left; }
+  .seed-row:hover { background: #f2ecdc; }
+  .seed-row.chosen { border-color: var(--green); background: #eaf6df; }
+  .seed-row.empty { opacity: 0.45; }
+  .seed-dot { width: 13px; height: 13px; border-radius: 50%; flex: none; border: 1.5px solid #0002; }
+  .seed-name { font-weight: 700; }
+  .seed-meta { color: var(--muted); font-size: 11px; margin-left: auto; }
+  .seed-count { font-weight: 700; }
+
+  .harvest-row, .shop-row { display: flex; align-items: center; gap: 7px; font-size: 14px; padding: 4px 2px; }
+  .harvest-row span:nth-child(3) { margin-left: auto; font-weight: 700; }
+  .empty-note { color: var(--muted); font-size: 13px; }
+  #harvest-total { font-size: 13px; font-weight: 700; margin: 6px 0; }
+  #sell-btn { width: 100%; background: var(--gold); border: none; border-radius: 9px; padding: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  #sell-btn:disabled { opacity: 0.45; cursor: default; }
+  .buy-btn { margin-left: auto; border: 1.5px solid var(--line); background: #fff; border-radius: 7px; padding: 4px 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .buy-btn:disabled { opacity: 0.4; cursor: default; }
+  #season-tip { font-size: 13px; line-height: 1.45; color: #5c5348; }
+
+  #stage { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  #garden-wrap { flex: 1; min-height: 0; background: #79b264; border: 2px solid var(--line); border-radius: 14px; overflow: hidden; position: relative; }
+  #garden { width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+  #message { background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 14px; min-height: 38px; }
+  #hint { font-size: 12px; color: var(--muted); text-align: center; }
+  #hint kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; background: #fff; }
+
+  #day-summary { position: absolute; top: 14px; right: 14px; width: 250px; background: var(--panel); border: 2px solid var(--gold); border-radius: 12px; padding: 12px 14px; box-shadow: 0 6px 24px #0003; z-index: 5; }
+  #day-summary.hidden { display: none; }
+  #day-summary h3 { margin: 0 0 6px; font-size: 15px; color: var(--green-dark); }
+  #summary-body { font-size: 13.5px; line-height: 1.6; }
+  #summary-close { margin-top: 8px; width: 100%; border: 1.5px solid var(--line); background: #fff; border-radius: 8px; padding: 6px; font-weight: 700; cursor: pointer; }
+
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🌻 Sunnypatch Garden</h1>
+    <span class="pill" id="coins">40 coins</span>
+    <span class="pill" id="day-label">Day 1 · Year 1</span>
+    <span class="pill" id="season-label">Spring</span>
+    <span class="pill" id="weather-label">☀️ Sunny</span>
+    <div id="calendar" aria-label="Season calendar"></div>
+    <span class="pill" id="goal-label">Garden Master: 40/500 coins</span>
+    <button id="end-day-btn">End Day ⏾</button>
+  </header>
+  <main>
+    <aside>
+      <div class="panel">
+        <h2>Tools</h2>
+        <div id="tool-row"></div>
+      </div>
+      <div class="panel">
+        <h2>Seed pouch <span class="count" id="pouch-count">12 seeds</span></h2>
+        <div id="seed-list"></div>
+      </div>
+      <div class="panel">
+        <h2>Season note</h2>
+        <div id="season-tip"></div>
+      </div>
+    </aside>
+    <div id="stage">
+      <div id="garden-wrap">
+        <canvas id="garden" aria-label="Sunnypatch Garden: four beds of crops. Click a bed to plant, water or harvest."></canvas>
+        <div id="day-summary" class="hidden">
+          <h3 id="summary-title">Day report</h3>
+          <div id="summary-body"></div>
+          <button id="summary-close">Keep gardening</button>
+        </div>
+      </div>
+      <div id="message" role="status">Welcome to Sunnypatch!</div>
+      <div id="hint">Click a bed to use your tool · <kbd>1</kbd>–<kbd>6</kbd> pick a seed · <kbd>W</kbd> water · <kbd>H</kbd> harvest · <kbd>X</kbd> clear · <kbd>Space</kbd> end day · <kbd>S</kbd> sell harvest</div>
+    </div>
+    <aside class="right">
+      <div class="panel">
+        <h2>Harvest basket</h2>
+        <div id="harvest-list"></div>
+        <div id="harvest-total">Basket value: 0 coins</div>
+        <button id="sell-btn">Sell harvest</button>
+      </div>
+      <div class="panel">
+        <h2>Seed shop</h2>
+        <div id="shop-list"></div>
+      </div>
+    </aside>
+  </main>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
